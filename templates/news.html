@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+
+{% block title %}Юридические новости Волгограда и Волжского{% endblock %}
+{% block description %}Актуальные юридические новости, разъяснения законодательства и публикации адвокатского кабинета.{% endblock %}
+{% block og_title %}Юридические новости адвокатского кабинета{% endblock %}
+{% block og_description %}Новости законодательства и практические комментарии адвоката.{% endblock %}
+
+{% block content %}
+<section class="section-show news-page">
+  <div class="container">
+    <div class="section-title">
+      <h2>Новости</h2>
+      <p>Юридические публикации</p>
+    </div>
+
+    <div class="news-list">
+      {% for item in news_items %}
+      <article class="news-preview">
+        {% if item.image %}
+        <a
+          class="news-preview-image"
+          href="{{ url_for('news_item', name=item.path.replace('news/', '')) }}"
+        >
+          <img
+            src="{{ item.image }}"
+            alt="{{ item.title }}"
+            loading="lazy"
+          >
+        </a>
+        {% endif %}
+
+        <div class="news-preview-content">
+          <time datetime="{{ item.date }}">{{ item.date }}</time>
+
+          <h2>
+            <a href="{{ url_for(
+              'news_item',
+              name=item.path.replace('news/', '')
+            ) }}">
+              {{ item.title }}
+            </a>
+          </h2>
+
+          <p>{{ item.description }}{% if item.description|length >= 180 %}…{% endif %}</p>
+
+          <a
+            class="news-read-more"
+            href="{{ url_for(
+              'news_item',
+              name=item.path.replace('news/', '')
+            ) }}"
+          >
+            Читать далее
+          </a>
+        </div>
+      </article>
+      {% else %}
+      <p>Новости пока не опубликованы.</p>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+{% endblock %}

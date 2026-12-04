@@ -8,6 +8,7 @@ FLATPAGES_AUTO_RELOAD = DEBUG
 FLATPAGES_EXTENSION = '.md'
 FLATPAGES_ROOT = 'content'
 POST_DIR = 'posts'
+NEWS_DIR = 'news'
 PORT_DIR = 'portfolio'
 app = Flask(__name__)
 flatpages = FlatPages(app)
@@ -46,6 +47,28 @@ def post(name):
     path = '{}/{}'.format(POST_DIR, name)
     post = flatpages.get_or_404(path)
     return render_template('post.html', post=post)
+
+@app.route('/news/')
+def news():
+    news_items = [
+        item for item in flatpages
+        if item.path.startswith(NEWS_DIR + '/')
+    ]
+
+    news_items.sort(
+        key=lambda item: item.meta.get('date', ''),
+        reverse=True
+    )
+
+    return render_template('news.html', news_items=news_items)
+
+
+@app.route('/news/<name>/')
+def news_item(name):
+    item = flatpages.get_or_404(
+        '{}/{}'.format(NEWS_DIR, name)
+    )
+    return render_template('news_item.html', item=item)
 
 
 @app.route('/portfolio/<name>/')
@@ -124,6 +147,28 @@ def sitemap():
             "changefreq": "monthly",
             "priority": "0.7"
         })
+    urls.append({
+        "loc": base_url + "/news/",
+        "changefreq": "daily",
+        "priority": "0.9"
+    })
+
+    news_items = [
+        item for item in flatpages
+        if item.path.startswith(NEWS_DIR + '/')
+    ]
+
+    for item in news_items:
+        urls.append({
+            "loc": base_url + "/news/" + item.path.replace(
+                NEWS_DIR + '/',
+                ''
+            ) + "/",
+            "changefreq": "monthly",
+            "priority": "0.7"
+        })
+
+    cards = get_cards(flatpages, PORT_DIR)
 
     cards = get_cards(flatpages, PORT_DIR)
     for card in cards:

@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+
+{% block title %}{{ item.title }} — юридические новости{% endblock %}
+{% block description %}{{ item.description or item.title }}{% endblock %}
+{% block og_title %}{{ item.title }}{% endblock %}
+{% block og_description %}{{ item.description or item.title }}{% endblock %}
+
+{% block content %}
+<section class="section-show news-page">
+  <div class="container">
+    <article class="news-article">
+      <a class="news-back-link" href="{{ url_for('news') }}">
+        ← Все новости
+      </a>
+
+      <h1>{{ item.title }}</h1>
+      <time datetime="{{ item.date }}">{{ item.date }}</time>
+
+      {% if item.image %}
+      <img
+        class="news-article-image"
+        src="{{ item.image }}"
+        alt="{{ item.title }}"
+      >
+      {% endif %}
+
+      <div class="news-content">
+        {{ item.html|safe }}
+      </div>
+
+      {% if item.link %}
+      <p class="news-source">
+        <a href="{{ item.link }}" target="_blank" rel="noopener">
+          Читать оригинал публикации во ВКонтакте
+        </a>
+      </p>
+      {% endif %}
+    </article>
+  </div>
+</section>
+{% endblock %}
