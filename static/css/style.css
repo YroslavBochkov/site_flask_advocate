@@ -786,6 +786,29 @@ section .container {
   background: rgba(0, 0, 0, 0.55);
 }
 
+/* Навигация в разделе новостей */
+.news-navigation {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 24px;
+}
+
+.news-navigation-button {
+  display: inline-block;
+  padding: 9px 16px;
+  border: 1px solid #1e90ff;
+  border-radius: 4px;
+  color: #1e90ff;
+  text-decoration: none;
+  transition: background 0.2s ease, color 0.2s ease;
+}
+
+.news-navigation-button:hover {
+  background: #1e90ff;
+  color: #fff;
+}
+
 /* Новости VK */
 .news-list {
   display: flex;

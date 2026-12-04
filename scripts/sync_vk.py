@@ -235,8 +235,9 @@ def create_news_file(post):
         "image: {}".format(image_path)
     ]
 
-    content = "\n".join(front_matter)
-    content += "\n\n"
+    content = "---\n"
+    content += "\n".join(front_matter)
+    content += "\n---\n\n"
     content += text
     content += "\n\nИсточник: [{}]({})\n".format(
         "ВКонтакте",
