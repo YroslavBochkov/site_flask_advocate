@@ -170,7 +170,6 @@ def sitemap():
 
     cards = get_cards(flatpages, PORT_DIR)
 
-    cards = get_cards(flatpages, PORT_DIR)
     for card in cards:
         urls.append({
             "loc": base_url + "/portfolio/" + card.path.replace(PORT_DIR + '/', '') + "/",

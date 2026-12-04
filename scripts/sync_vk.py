@@ -2,6 +2,7 @@ import datetime
 import json
 import os
 import re
+import time
 import urllib.parse
 import urllib.request
 
@@ -77,18 +78,63 @@ def get_image_url(post):
 
 def download_image(url, filename):
     path = os.path.join(IMAGE_DIR, filename)
+    temporary_path = path + ".part"
 
-    if not os.path.exists(path):
-        request = urllib.request.Request(
+    if os.path.exists(path) and os.path.getsize(path) > 0:
+        return "/static/img/news/{}".format(filename)
+
+    last_error = None
+
+    for attempt in range(1, 4):
+        try:
+            request = urllib.request.Request(
+                url,
+                headers={
+                    "User-Agent": "advocate34-vk-sync/1.0",
+                    "Accept": "image/*"
+                }
+            )
+
+            with urllib.request.urlopen(request, timeout=120) as response:
+                with open(temporary_path, "wb") as output:
+                    while True:
+                        chunk = response.read(1024 * 256)
+                        if not chunk:
+                            break
+                        output.write(chunk)
+
+            if not os.path.exists(temporary_path):
+                raise IOError("Временный файл изображения не создан")
+
+            if os.path.getsize(temporary_path) == 0:
+                raise IOError("VK вернул пустое изображение")
+
+            os.replace(temporary_path, path)
+
+            return "/static/img/news/{}".format(filename)
+
+        except Exception as error:
+            last_error = error
+
+            if os.path.exists(temporary_path):
+                os.remove(temporary_path)
+
+            print(
+                "Ошибка загрузки изображения, попытка {}/3: {}".format(
+                    attempt,
+                    error
+                )
+            )
+
+            if attempt < 3:
+                time.sleep(3 * attempt)
+
+    raise RuntimeError(
+        "Не удалось скачать изображение {}: {}".format(
             url,
-            headers={"User-Agent": "advocate34-vk-sync/1.0"}
+            last_error
         )
-
-        with urllib.request.urlopen(request, timeout=60) as response:
-            with open(path, "wb") as output:
-                output.write(response.read())
-
-    return "/static/img/news/{}".format(filename)
+    )
 
 
 def get_all_posts():
@@ -151,18 +197,32 @@ def create_news_file(post):
 
     image_path = ""
     if image_url:
-        image_path = download_image(
-            image_url,
-            "vk-{}.jpg".format(post_id)
-        )
+        try:
+            image_path = download_image(
+                image_url,
+                "vk-{}.jpg".format(post_id)
+            )
+        except Exception as error:
+            print(
+                "Пропуск публикации {}: не удалось скачать фото: {}".format(
+                    post_id,
+                    error
+                )
+            )
+            return False
 
     description = re.sub(r"\s+", " ", text)[:180]
 
     # Для открытого сообщества ссылка обычно имеет такой формат.
-    source_link = "https://vk.ru/{}/w{}".format(
-        VK_DOMAIN,
-        post_id
-    )
+    owner_id = post.get("owner_id")
+
+    if owner_id:
+        source_link = "https://vk.ru/wall{}_{}".format(
+            owner_id,
+            post_id
+        )
+    else:
+        source_link = "https://vk.ru/{}".format(VK_DOMAIN)
 
     front_matter = [
         "title: {}".format(yaml_value(title)),
