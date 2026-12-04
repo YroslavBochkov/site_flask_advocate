@@ -9,13 +9,25 @@
   <meta content="адвокат Волгоград, юрист Волжский, адвокат Волгоградская область, адвокат по всей России, юридическая помощь, онлайн консультация, услуги адвоката по уголовным делам, семейные споры, военные дела, налоговые споры, арбитраж, защита интересов" name="keywords">
   <link href="{{ url_for('static', filename='img/favicon.png') }}" rel="icon">
 
-   {# Канонический URL (по умолчанию — текущий адрес) #}
+   {# Основной адрес сайта всегда HTTPS без www #}
    {% block canonical %}
-   <link rel="canonical" href="{{ request.url }}">
+   <link rel="canonical" href="https://advocate34.ru{{ request.path }}">
    {% endblock %}
 
+  <meta property="og:locale" content="ru_RU">
+  <meta property="og:type" content="{% block og_type %}website{% endblock %}">
+  <meta property="og:title" content="{% block og_title %}Адвокат Волгоград — юридическая помощь{% endblock %}">
+  <meta property="og:description" content="{% block og_description %}Юридическая помощь и консультации адвоката в Волгограде, Волжском и по всей России.{% endblock %}">
+  <meta property="og:url" content="https://advocate34.ru{{ request.path }}">
+  <meta property="og:site_name" content="Адвокат Волгоград">
+  <meta property="og:image" content="https://advocate34.ru{{ url_for('static', filename='img/me.jpg') }}">
+
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="{% block twitter_title %}Адвокат Волгоград — юридическая помощь{% endblock %}">
+  <meta name="twitter:description" content="{% block twitter_description %}Юридическая помощь и консультации адвоката в Волгограде, Волжском и по всей России.{% endblock %}">
+  <meta name="twitter:image" content="https://advocate34.ru{{ url_for('static', filename='img/me.jpg') }}">
+
   <link href="https://fonts.googleapis.com/css?family=Open+Sans:300,300i,400,400i,600,600i,700,700i|Raleway:300,300i,400,400i,500,500i,600,600i,700,700i|Poppins:300,300i,400,400i,500,500i,600,600i,700,700i" rel="stylesheet">
-  <link href="{{ url_for('static', filename='assets/bootstrap/css/bootstrap.min.css') }}" rel="stylesheet">
   <link href="{{ url_for('static', filename='assets/bootstrap-icons/bootstrap-icons.css') }}" rel="stylesheet">
   <link href="{{ url_for('static', filename='assets/boxicons/css/boxicons.min.css') }}" rel="stylesheet">
   <link href="{{ url_for('static', filename='assets/glightbox/css/glightbox.min.css') }}" rel="stylesheet">
@@ -24,7 +36,6 @@
   <!-- Явное подключение CSS Font Awesome 4 для классов fa fa-... -->
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/4.7.0/css/font-awesome.min.css">
   <link href="{{ url_for('static', filename='css/style.css') }}" rel="stylesheet">
-      {% include "metrika.html" %}
   <!-- Микроразметка BreadcrumbList для навигационной цепочки -->
   {% if breadcrumb_items %}
   <script type="application/ld+json">
@@ -44,6 +55,38 @@
   }
   </script>
   {% endif %}
+
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "LegalService",
+    "@id": "https://advocate34.ru/#legal-service",
+    "name": "Адвокатский кабинет Садикова А.А.",
+    "url": "https://advocate34.ru/",
+    "image": "https://advocate34.ru{{ url_for('static', filename='img/me.jpg') }}",
+    "telephone": "+7-917-834-50-17",
+    "email": "advocate34@mail.ru",
+    "priceRange": "$$",
+    "address": {
+      "@type": "PostalAddress",
+      "streetAddress": "пр. Ленина, 34, оф. 15",
+      "addressLocality": "Волжский",
+      "addressRegion": "Волгоградская область",
+      "postalCode": "404130",
+      "addressCountry": "RU"
+    },
+    "areaServed": [
+      "Волгоград",
+      "Волжский",
+      "Волгоградская область",
+      "Россия"
+    ],
+    "sameAs": [
+      "{{ telegram }}",
+      "{{ vk }}"
+    ]
+  }
+  </script>
 </head>
 <body>
   <main id="main">
