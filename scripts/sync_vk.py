@@ -56,6 +56,43 @@ def yaml_value(value):
     return json.dumps(str(value), ensure_ascii=False)
 
 
+def sanitize_body(text):
+    """
+    Строки из одних дефисов в теле поста превращаем в ***.
+    Это та же горизонтальная линия в Markdown, но YAML-парсер её не видит,
+    поэтому Flask-FlatPages не падает с ComposerError.
+    """
+    return re.sub(r"(?m)^\s*-{3,}\s*$", "***", text)
+
+
+def sanitize_existing_files():
+    """
+    Разовая очистка уже созданных новостей: убирает --- из тела,
+    не трогая front matter.
+    """
+    for filename in os.listdir(NEWS_DIR):
+        if not filename.endswith(".md"):
+            continue
+
+        path = os.path.join(NEWS_DIR, filename)
+        with open(path, encoding="utf-8") as f:
+            content = f.read()
+
+        # Берём только ПЕРВУЮ пару разделителей как front matter
+        match = re.match(r"\A---\r?\n(.*?)\r?\n---\r?\n", content, re.DOTALL)
+        if not match:
+            print("Пропущен файл без front matter: {}".format(path))
+            continue
+
+        head, body = content[:match.end()], content[match.end():]
+        new_body = sanitize_body(body)
+
+        if new_body != body:
+            with open(path, "w", encoding="utf-8") as f:
+                f.write(head + new_body)
+            print("Исправлен: {}".format(path))
+
+
 def get_image_url(post):
     """
     Берём фотографию самого большого доступного размера.
@@ -175,7 +212,7 @@ def get_all_posts():
 
 def create_news_file(post):
     post_id = post["id"]
-    text = (post.get("text") or "").strip()
+    text = sanitize_body((post.get("text") or "").strip())
     image_url = get_image_url(post)
 
     if not text or not image_url:
@@ -211,7 +248,7 @@ def create_news_file(post):
             )
             return False
 
-    description = re.sub(r"\s+", " ", text)[:180]
+    description = re.sub(r"\s+", " ", sanitize_body(text))[:180]
 
     # Для открытого сообщества ссылка обычно имеет такой формат.
     owner_id = post.get("owner_id")
@@ -254,6 +291,8 @@ def create_news_file(post):
 def main():
     os.makedirs(NEWS_DIR, exist_ok=True)
     os.makedirs(IMAGE_DIR, exist_ok=True)
+
+    sanitize_existing_files()
 
     posts = get_all_posts()
     created = 0
