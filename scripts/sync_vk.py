@@ -59,16 +59,16 @@ def yaml_value(value):
 def sanitize_body(text):
     """
     Строки из одних дефисов в теле поста превращаем в ***.
-    Это та же горизонтальная линия в Markdown, но YAML-парсер её не видит,
-    поэтому Flask-FlatPages не падает с ComposerError.
+    Это та же горизонтальная линия в Markdown.
     """
     return re.sub(r"(?m)^\s*-{3,}\s*$", "***", text)
 
 
-def sanitize_existing_files():
+def normalize_existing_files():
     """
-    Разовая очистка уже созданных новостей: убирает --- из тела,
-    не трогая front matter.
+    Разовая конвертация старых новостей:
+    убирает --- из front matter (переводит на формат без разделителей)
+    и чистит --- в теле статьи.
     """
     for filename in os.listdir(NEWS_DIR):
         if not filename.endswith(".md"):
@@ -76,21 +76,27 @@ def sanitize_existing_files():
 
         path = os.path.join(NEWS_DIR, filename)
         with open(path, encoding="utf-8") as f:
-            content = f.read()
+            lines = f.read().splitlines(True)
 
-        # Берём только ПЕРВУЮ пару разделителей как front matter
-        match = re.match(r"\A---\r?\n(.*?)\r?\n---\r?\n", content, re.DOTALL)
-        if not match:
-            print("Пропущен файл без front matter: {}".format(path))
+        if not lines or lines[0].strip() != "---":
             continue
 
-        head, body = content[:match.end()], content[match.end():]
-        new_body = sanitize_body(body)
+        end = None
+        for i in range(1, len(lines)):
+            if lines[i].strip() == "---":
+                end = i
+                break
+        if end is None:
+            print("Нет закрывающего разделителя: {}".format(path))
+            continue
 
-        if new_body != body:
-            with open(path, "w", encoding="utf-8") as f:
-                f.write(head + new_body)
-            print("Исправлен: {}".format(path))
+        head = "".join(lines[1:end]).rstrip("\n")
+        body = sanitize_body("".join(lines[end + 1:]).lstrip("\n"))
+
+        new_content = head + "\n\n" + body
+        with open(path, "w", encoding="utf-8") as f:
+            f.write(new_content)
+        print("Конвертирован: {}".format(path))
 
 
 def get_image_url(post):
@@ -248,7 +254,7 @@ def create_news_file(post):
             )
             return False
 
-    description = re.sub(r"\s+", " ", sanitize_body(text))[:180]
+    description = re.sub(r"\s+", " ", text)[:180]
 
     # Для открытого сообщества ссылка обычно имеет такой формат.
     owner_id = post.get("owner_id")
@@ -272,9 +278,11 @@ def create_news_file(post):
         "image: {}".format(image_path)
     ]
 
-    content = "---\n"
-    content += "\n".join(front_matter)
-    content += "\n---\n\n"
+    # Формат БЕЗ ---: YAML-ключи до первой пустой строки,
+    # затем тело статьи. PyYAML не видит второго документа,
+    # поэтому ComposerError невозможен в принципе.
+    content = "\n".join(front_matter)
+    content += "\n\n"
     content += text
     content += "\n\nИсточник: [{}]({})\n".format(
         "ВКонтакте",
@@ -292,7 +300,7 @@ def main():
     os.makedirs(NEWS_DIR, exist_ok=True)
     os.makedirs(IMAGE_DIR, exist_ok=True)
 
-    sanitize_existing_files()
+    normalize_existing_files()
 
     posts = get_all_posts()
     created = 0
